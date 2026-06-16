@@ -22,7 +22,8 @@ services:
       - ./data:/data
     ports:
       # Exposes the local dashboard at http://localhost:3000 — optional.
-      - "3000:3000"
+      # Override DASHBOARD_PORT if 3000 is already taken on your host.
+      - "${DASHBOARD_PORT:-3000}:3000"
 
   relay:
     image: webhookrelay/webhookrelayd:latest
@@ -37,3 +38,19 @@ services:
       - TUNNELS=${TUNNELS:-flakey-demo}
     depends_on:
       - flakey-script
+
+  # Continuously streams sample webhooks at the Webhook Relay endpoint so the
+  # dashboard always has fresh traffic converging over time.
+  # Start it with:  docker compose --profile producer up -d
+  producer:
+    build: .
+    image: ghcr.io/webhookrelay/flakey-script:latest
+    container_name: flakey-producer
+    restart: on-failure
+    command: ["node", "producer.js"]
+    environment:
+      - TARGET_URL=${WEBHOOK_ENDPOINT:?set WEBHOOK_ENDPOINT in .env to your bucket input URL}
+      - INTERVAL_MS=${PRODUCER_INTERVAL_MS:-30000}
+      - BATCH_SIZE=${PRODUCER_BATCH_SIZE:-1}
+      - STOP_AFTER_HOURS=${PRODUCER_STOP_AFTER_HOURS:-72}
+    profiles: ["producer"]

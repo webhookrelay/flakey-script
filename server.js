@@ -263,8 +263,10 @@ function formatDuration(ms) {
 
 function renderDashboard() {
   const s = summary();
-  const rows = Object.values(state)
-    .sort((a, b) => b.firstSeenAt - a.firstSeenAt)
+  const MAX_DASHBOARD_ROWS = 150; // keep the page light over thousands of webhooks
+  const allRecords = Object.values(state).sort((a, b) => b.firstSeenAt - a.firstSeenAt);
+  const rows = allRecords
+    .slice(0, MAX_DASHBOARD_ROWS)
     .map((r) => {
       const now = Date.now();
       const age = formatDuration(now - r.firstSeenAt);
@@ -333,7 +335,7 @@ function renderDashboard() {
         ? `<table>
       <thead><tr><th>id</th><th>type</th><th>status</th><th class="num">attempts</th><th>age</th><th>recovers in</th><th>delivered</th></tr></thead>
       <tbody>${rows}</tbody>
-    </table>`
+    </table>${allRecords.length > MAX_DASHBOARD_ROWS ? `<p class="sub" style="margin-top:1rem">Showing the latest ${MAX_DASHBOARD_ROWS} of ${allRecords.length} webhooks.</p>` : ''}`
         : '<p class="empty">No webhooks yet. Send one to the Webhook Relay endpoint and watch it converge here.</p>'
     }
   </div>

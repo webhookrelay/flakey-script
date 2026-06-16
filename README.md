@@ -77,6 +77,23 @@ open http://localhost:3000        # local dashboard
 
 Now stop fighting it — turn your laptop off for a while if you like. Webhook Relay treats that as just another outage and keeps the retries queued; when the app comes back (and the ids are old enough) everything lands.
 
+## Keep it running: the producer
+
+To keep the dashboard alive with a steady stream of traffic converging over time, run the optional **producer** container. It POSTs a fresh webhook to your bucket endpoint on an interval (default every 30s) and auto-stops after a few days.
+
+```bash
+# set WEBHOOK_ENDPOINT (and optionally PRODUCER_* vars) in .env, then:
+docker compose --profile producer up -d
+docker compose logs -f producer
+```
+
+| env var | default | description |
+| --- | --- | --- |
+| `WEBHOOK_ENDPOINT` | — | bucket input URL to send to (required) |
+| `PRODUCER_INTERVAL_MS` | `30000` | delay between webhooks (30s) |
+| `PRODUCER_BATCH_SIZE` | `1` | webhooks per tick |
+| `PRODUCER_STOP_AFTER_HOURS` | `72` | auto-stop after ~3 days (`0` = forever) |
+
 ## Configuration
 
 | env var | default | description |

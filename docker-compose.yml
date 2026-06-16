@@ -1,0 +1,39 @@
+# flakey-script + Webhook Relay tunnel agent.
+#
+#   internet ─▶ Webhook Relay (durable retries) ─▶ tunnel ─▶ relay agent ─▶ flakey-script:3000
+#
+# The relay agent connects an outbound tunnel (no inbound ports needed) and
+# forwards its traffic to the flakey-script container over the compose network.
+# Configure the tunnel's destination as http://flakey-script:3000.
+
+services:
+  flakey-script:
+    build: .
+    image: ghcr.io/webhookrelay/flakey-script:latest
+    container_name: flakey-script
+    restart: unless-stopped
+    environment:
+      - PORT=3000
+      - DATA_DIR=/data
+      # 80% of early attempts fail; every id succeeds once it is this old:
+      - FAILURE_RATE=${FAILURE_RATE:-0.8}
+      - RECOVERY_AFTER_MS=${RECOVERY_AFTER_MS:-3600000} # 1 hour
+    volumes:
+      - ./data:/data
+    ports:
+      # Exposes the local dashboard at http://localhost:3000 — optional.
+      - "3000:3000"
+
+  relay:
+    image: webhookrelay/webhookrelayd:latest
+    container_name: flakey-relay
+    restart: unless-stopped
+    command:
+      - --mode
+      - tunnel
+    environment:
+      - RELAY_KEY=${RELAY_KEY}
+      - RELAY_SECRET=${RELAY_SECRET}
+      - TUNNELS=${TUNNELS:-flakey-demo}
+    depends_on:
+      - flakey-script
